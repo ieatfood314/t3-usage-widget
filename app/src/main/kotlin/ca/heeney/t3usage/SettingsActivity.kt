@@ -31,7 +31,7 @@ class SettingsActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         store = UsageStore(this)
-        renderer = UsageRenderer(this)
+        renderer = UsageRenderer(this, store.showLeft)
 
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -60,14 +60,25 @@ class SettingsActivity : Activity() {
         buttons.addView(button("REFRESH NOW") { RefreshJob.fetchNow(this) })
         buttons.addView(button("PREVIEW") { exportPreview(160f, 280f) })
         column.addView(buttons)
+        lateinit var showButton: Button
+        showButton = button(showLabel()) {
+            store.showLeft = !store.showLeft
+            renderer = UsageRenderer(this, store.showLeft)
+            showButton.text = showLabel()
+            UsageWidget.updateAll(this)
+        }
+        column.addView(showButton)
 
         status = label("", renderer.mono, 12f, GREY).apply { setPadding(0, dp(20), 0, 0) }
         column.addView(status)
         column.addView(
             label(
-                "Add the 2x3 “T3 Usage” widget from your launcher. Tap the widget to open T3 Code's usage " +
-                    "screen; tap its bottom edge to refresh in place. A red “!” in the footer means the last " +
-                    "refresh failed (check Tailscale).",
+                "Add the 2x3 “T3 Usage” widget from your launcher. Stretch it taller to see every provider " +
+                    "at once; if they don't fit, scroll up or down. " +
+                    "The taller column of dots in each bar is where you'd be if you used the limit evenly; " +
+                    "AHEAD in red means you're using it faster than time is passing. Tap the widget to open " +
+                    "T3 Code's usage screen; tap its bottom edge to refresh in place. A red “!” in the footer " +
+                    "means the last refresh failed (check your connection to the server).",
                 renderer.mono, 11f, GREY,
             ).apply { setPadding(0, dp(24), 0, 0) },
         )
@@ -110,14 +121,18 @@ class SettingsActivity : Activity() {
         store.lastError?.let { lines += "LAST ERROR (${clock(store.lastErrorAt)}): $it" }
         lines += "WIDGET SIZES: " + (store.lastSizes ?: "none placed yet")
         lines += "NOTHING FONTS: " + if (renderer.hasNothingFonts) "YES" else "NO (fallback monospace)"
+        lines += "THEME: " + NothingTheme.diagnostics(this)
         val snapshot = store.snapshot()
         if (snapshot != null) {
             lines += ""
             snapshot.providers.forEach { provider ->
                 lines += provider.name.uppercase() + " (checked " + (provider.checkedAt?.let { clock(it) } ?: "?") + ")"
+                val now = System.currentTimeMillis()
                 provider.windows.forEach { window ->
-                    lines += "  ${window.label}: ${window.usedPercent}% used, resets " +
-                        renderer.resetLabel(window.resetsAt, System.currentTimeMillis())
+                    val pace = Pace.of(window, now)?.let { ", " + renderer.paceLabel(it).lowercase() } ?: ""
+                    val pctText = if (store.showLeft) "${100 - window.usedPercent}% left" else "${window.usedPercent}% used"
+                    lines += "  ${window.label}: $pctText$pace, resets " +
+                        renderer.resetLabel(window.resetsAt, now)
                 }
             }
         }
@@ -142,6 +157,8 @@ class SettingsActivity : Activity() {
         contentResolver.openOutputStream(uri)?.use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         status.text = "PREVIEW: Download/$name\n\n" + status.text
     }
+
+    private fun showLabel(): String = if (store.showLeft) "SHOWING: % LEFT" else "SHOWING: % USED"
 
     private fun label(text: String, font: android.graphics.Typeface, sizeSp: Float, color: Int): TextView =
         TextView(this).apply {

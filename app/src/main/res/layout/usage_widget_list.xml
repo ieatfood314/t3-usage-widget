@@ -1,0 +1,61 @@
+<!-- Used when everything doesn't fit: scrollable row list with an auto-hiding scrollbar and pinned footer. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:clipToOutline="true"
+    android:contentDescription="@string/widget_description">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <!-- Top margin keeps scrolled rows and the scrollbar well clear of the rounded glass corners. -->
+        <ListView
+            android:id="@+id/list"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginTop="14dp"
+            android:divider="@null"
+            android:dividerHeight="0dp"
+            android:listSelector="@android:color/transparent"
+            android:scrollbars="vertical"
+            android:scrollbarStyle="insideOverlay"
+            android:scrollbarSize="10dp"
+            android:scrollbarThumbVertical="@drawable/scroll_thumb"
+            android:scrollbarTrackVertical="@android:color/transparent"
+            android:fadeScrollbars="true"
+            android:scrollbarDefaultDelayBeforeFade="300"
+            android:scrollbarFadeDuration="250"
+            android:smoothScrollbar="true"
+            android:overScrollMode="never"
+            android:requiresFadingEdge="vertical"
+            android:fadingEdgeLength="8dp" />
+
+        <!-- Pinned footer: tap to refresh in place. -->
+        <FrameLayout
+            android:id="@+id/footer_tap"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <ImageView
+                android:id="@+id/footer_mono"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:scaleType="fitCenter"
+                android:tint="@color/widget_fg"
+                android:importantForAccessibility="no" />
+
+            <ImageView
+                android:id="@+id/footer_red"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:scaleType="fitCenter"
+                android:tint="@color/nothing_red"
+                android:importantForAccessibility="no" />
+        </FrameLayout>
+    </LinearLayout>
+</FrameLayout>
