@@ -26,8 +26,8 @@ android {
         applicationId = "ca.heeney.t3usage"
         minSdk = 31
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
         resValue("string", "default_url", localProps.getProperty("defaultUrl", ""))
     }
 
@@ -59,4 +59,13 @@ android {
         jvmTarget = "17"
     }
     sourceSets["main"].kotlin.srcDir("src/main/kotlin")
+    sourceSets["test"].kotlin.srcDir("src/test/kotlin")
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+}
+
+dependencies {
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
 }

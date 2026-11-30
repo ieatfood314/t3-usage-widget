@@ -2,6 +2,7 @@ package ca.heeney.t3usage
 
 import org.json.JSONObject
 import java.time.OffsetDateTime
+import kotlin.math.roundToInt
 
 /** One rate-limit window (session / weekly / monthly) of a provider. Times are epoch millis. */
 data class UsageWindow(
@@ -10,6 +11,8 @@ data class UsageWindow(
     val label: String,
     val usedPercent: Int,
     val resetsAt: Long?,
+    /** Full length of the window; with [resetsAt] it gives how far through the window we are. */
+    val durationMins: Int? = null,
 )
 
 data class UsageProvider(
@@ -32,14 +35,16 @@ data class UsageSnapshot(val generatedAt: Long?, val providers: List<UsageProvid
                 val windowArray = provider.optJSONArray("windows")
                 for (j in 0 until (windowArray?.length() ?: 0)) {
                     val window = windowArray?.optJSONObject(j) ?: continue
-                    if (window.isNull("usedPercent")) continue
+                    val rawPercent = window.optDouble("usedPercent", Double.NaN)
+                    if (rawPercent.isNaN()) continue
                     windows.add(
                         UsageWindow(
                             id = window.optString("id"),
                             kind = window.optString("kind"),
                             label = window.optString("label").ifBlank { window.optString("kind") }.ifBlank { "Limit" },
-                            usedPercent = window.optInt("usedPercent").coerceIn(0, 100),
+                            usedPercent = rawPercent.roundToInt().coerceIn(0, 100),
                             resetsAt = instant(window, "resetsAt"),
+                            durationMins = window.optInt("windowDurationMins", 0).takeIf { it > 0 },
                         ),
                     )
                 }

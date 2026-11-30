@@ -14,6 +14,13 @@ class UsageStore(context: Context) {
             prefs.edit().putString(KEY_URL, value.trim()).apply()
         }
 
+    /** Show percent left (like Claude's own widget) instead of percent used. */
+    var showLeft: Boolean
+        get() = prefs.getBoolean(KEY_SHOW_LEFT, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_SHOW_LEFT, value).apply()
+        }
+
     val json: String? get() = prefs.getString(KEY_JSON, null)
     val fetchedAt: Long get() = prefs.getLong(KEY_FETCHED_AT, 0L)
     val lastError: String? get() = prefs.getString(KEY_ERROR, null)
@@ -48,5 +55,6 @@ class UsageStore(context: Context) {
         const val KEY_ERROR = "error"
         const val KEY_ERROR_AT = "errorAt"
         const val KEY_SIZES = "sizes"
+        const val KEY_SHOW_LEFT = "showLeft"
     }
 }
